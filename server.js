@@ -1,0 +1,188 @@
+const express = require('express');
+const { Pool } = require('pg');
+const multer = require('multer');
+const path = require('path');
+const session = require('express-session');
+
+const app = express();
+const port = process.env.PORT || 3000;
+
+// ============================================================
+// 1. CONNEXION À POSTGRESQL (locale ou cloud via DATABASE_URL)
+// ============================================================
+const pool = new Pool({
+    connectionString: process.env.DATABASE_URL || 'postgresql://postgres:HR14@localhost:5432/rigos_db',
+    ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false
+});
+
+// ============================================================
+// 2. CONFIGURATION DE MULTER (upload de photos)
+// ============================================================
+const storage = multer.diskStorage({
+    destination: './uploads/',
+    filename: (req, file, cb) => {
+        cb(null, Date.now() + path.extname(file.originalname));
+    }
+});
+const upload = multer({ storage });
+
+// ============================================================
+// 3. MIDDLEWARE
+// ============================================================
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', express.static('uploads'));
+app.use(express.static('public'));
+
+// ============================================================
+// 4. SESSIONS (avec secret depuis variable d'environnement)
+// ============================================================
+app.use(session({
+    secret: process.env.SESSION_SECRET || 'un_secret_tres_long_et_complexe_123456',
+    resave: false,
+    saveUninitialized: false,
+    cookie: { secure: false, maxAge: 24 * 60 * 60 * 1000 } // 24h
+}));
+
+// ============================================================
+// 5. ROUTES
+// ============================================================
+
+// --- Page d'accueil (tableau de bord) ---
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// --- Page de connexion ---
+app.get('/login', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'login.html'));
+});
+
+// --- Page clients (interface) ---
+app.get('/clients-view', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'clients.html'));
+});
+
+// --- Traitement du login ---
+app.post('/login', async (req, res) => {
+    const { email, password } = req.body;
+    if (!email || !password) {
+        return res.status(400).json({ error: 'Email et mot de passe requis' });
+    }
+    try {
+        const result = await pool.query('SELECT * FROM utilisateurs WHERE email = $1', [email]);
+        const user = result.rows[0];
+        if (!user) {
+            return res.status(401).json({ error: 'Identifiants incorrects' });
+        }
+        if (password !== user.password_hash) {
+            return res.status(401).json({ error: 'Identifiants incorrects' });
+        }
+
+        req.session.userId = user.id;
+        req.session.userEmail = user.email;
+        req.session.userNom = user.nom;
+
+        res.json({ message: 'Connexion réussie', redirect: '/' });
+    } catch (error) {
+        console.error('❌ Erreur SQL :', error);
+        res.status(500).json({ error: 'Erreur serveur' });
+    }
+});
+
+// --- Déconnexion ---
+app.post('/logout', (req, res) => {
+    req.session.destroy();
+    res.json({ message: 'Déconnecté' });
+});
+
+// --- Middleware de protection ---
+function isAuthenticated(req, res, next) {
+    if (req.session.userId) {
+        next();
+    } else {
+        res.status(401).json({ error: 'Non authentifié' });
+    }
+}
+
+// --- API clients (JSON) ---
+app.get('/clients', isAuthenticated, async (req, res) => {
+    try {
+        const result = await pool.query('SELECT * FROM clients ORDER BY id');
+        res.json(result.rows);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.get('/clients/:id', isAuthenticated, async (req, res) => {
+    const id = parseInt(req.params.id);
+    try {
+        const result = await pool.query('SELECT * FROM clients WHERE id = $1', [id]);
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Client non trouvé' });
+        res.json(result.rows[0]);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.post('/clients', isAuthenticated, async (req, res) => {
+    const { nom, email, telephone } = req.body;
+    try {
+        const result = await pool.query(
+            'INSERT INTO clients (nom, email, telephone, date_inscription) VALUES ($1, $2, $3, NOW()) RETURNING *',
+            [nom, email, telephone]
+        );
+        res.json(result.rows[0]);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.put('/clients/:id', isAuthenticated, async (req, res) => {
+    const id = parseInt(req.params.id);
+    const { nom, email, telephone } = req.body;
+    try {
+        const result = await pool.query(
+            'UPDATE clients SET nom = $1, email = $2, telephone = $3 WHERE id = $4 RETURNING *',
+            [nom, email, telephone, id]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Client non trouvé' });
+        res.json(result.rows[0]);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.delete('/clients/:id', isAuthenticated, async (req, res) => {
+    const id = parseInt(req.params.id);
+    try {
+        const result = await pool.query('DELETE FROM clients WHERE id = $1 RETURNING *', [id]);
+        if (result.rows.length === 0) return res.status(404).json({ error: 'Client non trouvé' });
+        res.json({ message: 'Client supprimé' });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// --- Upload de photo ---
+app.post('/upload/:id', isAuthenticated, upload.single('photo'), async (req, res) => {
+    const id = parseInt(req.params.id);
+    if (!req.file) return res.status(400).json({ error: 'Aucune photo' });
+    const photoUrl = `/uploads/${req.file.filename}`;
+    try {
+        await pool.query('UPDATE clients SET photo = $1 WHERE id = $2', [photoUrl, id]);
+        res.json({ photoUrl });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// ============================================================
+// 6. DÉMARRAGE DU SERVEUR
+// ============================================================
+app.listen(port, () => {
+    console.log(`🚀 Serveur sur http://localhost:${port}`);
+    console.log(`📋 API clients : http://localhost:${port}/clients`);
+    console.log(`👥 Interface clients : http://localhost:${port}/clients-view`);
+});

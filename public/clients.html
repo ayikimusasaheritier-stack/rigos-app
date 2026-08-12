@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rigos · Clients</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: #f4f6fa; display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 260px;
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            box-shadow: 2px 0 12px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease;
+            z-index: 100;
+        }
+        .sidebar .logo { font-size: 1.6rem; font-weight: 700; margin-bottom: 2.5rem; color: #fff; display: flex; align-items: center; gap: 10px; }
+        .sidebar .logo i { color: #60a5fa; }
+        .sidebar nav a {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            color: #94a3b8;
+            text-decoration: none;
+            font-weight: 500;
+            transition: 0.2s;
+            margin-bottom: 4px;
+        }
+        .sidebar nav a i { width: 20px; text-align: center; font-size: 1.1rem; }
+        .sidebar nav a:hover { background: #334155; color: #f1f5f9; }
+        .sidebar nav a.active { background: #3b82f6; color: #fff; box-shadow: 0 4px 12px rgba(59,130,246,0.3); }
+        .sidebar .user-card {
+            margin-top: auto;
+            padding-top: 1.5rem;
+            border-top: 1px solid #334155;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sidebar .user-card .avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #3b82f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+        .sidebar .user-card .user-info .name { font-weight: 600; color: #f1f5f9; font-size: 0.95rem; }
+        .sidebar .user-card .user-info .email { font-size: 0.8rem; color: #94a3b8; }
+        .sidebar .user-card .logout-btn {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 6px 8px;
+            border-radius: 8px;
+        }
+        .sidebar .user-card .logout-btn:hover { color: #f87171; background: #334155; }
+
+        .main { margin-left: 260px; flex: 1; padding: 2rem 2.5rem; }
+        .main-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+        .main-header h1 { font-size: 1.8rem; font-weight: 700; color: #0f172a; }
+        .main-header h1 span { color: #3b82f6; }
+
+        .table-container { background: #fff; border-radius: 16px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid #f1f5f9; overflow-x: auto; }
+        .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+        .table-header h2 { font-size: 1.2rem; font-weight: 600; color: #0f172a; }
+        .table-header .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .table-header .actions input { padding: 8px 14px; border: 1px solid #e2e8f0; border-radius: 40px; font-size: 0.9rem; outline: none; min-width: 200px; background: #f8fafc; }
+        .table-header .actions input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.15); background: #fff; }
+        .table-header .actions button { padding: 8px 18px; border: none; border-radius: 40px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: 0.2s; }
+        .btn-export { background: #22c55e; color: #fff; }
+        .btn-export:hover { background: #16a34a; transform: translateY(-2px); }
+
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        thead { border-bottom: 2px solid #f1f5f9; }
+        thead th { text-align: left; padding: 12px 8px 12px 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: 600; }
+        tbody tr { border-bottom: 1px solid #f1f5f9; transition: 0.15s; }
+        tbody tr:hover { background: #f8fafc; }
+        tbody td { padding: 14px 8px 14px 0; font-size: 0.95rem; color: #0f172a; vertical-align: middle; }
+        .client-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: #1e293b;
+            font-size: 0.85rem;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .client-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+        .actions-cell { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+        .actions-cell button { background: transparent; border: none; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; transition: 0.15s; }
+        .actions-cell .photo-btn { color: #8b5cf6; }
+        .actions-cell .photo-btn:hover { background: #f3e8ff; }
+
+        .empty-state { text-align: center; padding: 3rem 0; color: #94a3b8; }
+        .empty-state i { font-size: 3rem; display: block; margin-bottom: 1rem; opacity: 0.4; }
+
+        .menu-toggle { display: none; background: transparent; border: none; font-size: 1.5rem; color: #0f172a; cursor: pointer; padding: 4px 8px; }
+        .back-link { display: inline-flex; align-items: center; gap: 8px; color: #3b82f6; text-decoration: none; font-weight: 500; margin-bottom: 1rem; }
+        .back-link:hover { text-decoration: underline; }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: #0f172a;
+            color: #f1f5f9;
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-weight: 500;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            transform: translateY(120px);
+            opacity: 0;
+            transition: 0.4s ease;
+            z-index: 999;
+            max-width: 90%;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { border-left: 4px solid #22c55e; }
+        .toast.error { border-left: 4px solid #ef4444; }
+
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); width: 280px; }
+            .sidebar.open { transform: translateX(0); }
+            .main { margin-left: 0; padding: 1.5rem; }
+            .menu-toggle { display: block !important; }
+            .table-header { flex-direction: column; align-items: stretch; }
+            .table-header .actions input { min-width: unset; width: 100%; }
+            .table-container { padding: 0.8rem; }
+            table { font-size: 0.85rem; min-width: 400px; }
+            .client-avatar { width: 32px; height: 32px; }
+        }
+        @media (max-width: 480px) {
+            .main { padding: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+    <div class="logo"><i class="fas fa-cube"></i> Rigos</div>
+    <nav>
+        <a href="/"><i class="fas fa-chart-pie"></i> Tableau de bord</a>
+        <a href="/clients-view" class="active"><i class="fas fa-users"></i> Clients</a>
+    </nav>
+    <div class="user-card">
+        <div class="avatar" id="avatarPlaceholder">A</div>
+        <div class="user-info">
+            <div class="name" id="userName">Admin</div>
+            <div class="email" id="userEmail">admin@rigos.fr</div>
+        </div>
+        <form action="/logout" method="POST" style="display:inline;">
+            <button type="submit" class="logout-btn" title="Déconnexion"><i class="fas fa-sign-out-alt"></i></button>
+        </form>
+    </div>
+</aside>
+
+<main class="main">
+    <div style="display:flex;align-items:center;gap:12px;">
+        <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+        <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Retour</a>
+    </div>
+    <div class="main-header">
+        <h1>👥 Gestion des <span>clients</span></h1>
+    </div>
+
+    <div class="table-container">
+        <div class="table-header">
+            <h2><i class="fas fa-list-ul"></i> Liste des clients</h2>
+            <div class="actions">
+                <input type="text" id="searchInput" placeholder="🔍 Rechercher..." oninput="rechercherClients()" />
+                <button onclick="reinitialiserRecherche()">Réinitialiser</button>
+                <button class="btn-export" onclick="exporterCSV()"><i class="fas fa-file-csv"></i> Exporter CSV</button>
+            </div>
+        </div>
+        <div id="clientsTable"></div>
+    </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    document.getElementById('menuToggle').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.toggle('open');
+    });
+
+    let tousClients = [];
+
+    async function chargerClients() {
+        try {
+            const reponse = await fetch('/clients');
+            if (!reponse.ok) throw new Error('Non authentifié');
+            tousClients = await reponse.json();
+            afficherClients();
+        } catch (err) {
+            if (err.message === 'Non authentifié') window.location.href = '/login';
+        }
+    }
+
+    function afficherClients(liste = null) {
+        const data = liste || tousClients;
+        const container = document.getElementById('clientsTable');
+        if (data.length === 0) {
+            container.innerHTML = `<div class="empty-state"><i class="fas fa-users-slash"></i><p>Aucun client enregistré</p></div>`;
+            return;
+        }
+        let html = `<table><thead><tr><th>Client</th><th>Email</th><th>Téléphone</th><th>Inscription</th><th style="text-align:right;">Actions</th></tr></thead><tbody>`;
+        data.forEach(c => {
+            const initial = c.nom ? c.nom.charAt(0).toUpperCase() : '?';
+            const avatarHtml = c.photo ? `<img src="${c.photo}" alt="${c.nom}" />` : initial;
+            html += `
+            <tr>
+                <td><div style="display:flex;align-items:center;gap:12px;"><div class="client-avatar">${avatarHtml}</div><strong>${c.nom || 'Sans nom'}</strong></div></td>
+                <td>${c.email || '-'}</td>
+                <td>${c.telephone || '-'}</td>
+                <td>${c.date_inscription ? new Date(c.date_inscription).toLocaleDateString('fr-FR') : '-'}</td>
+                <td style="text-align:right;">
+                    <div class="actions-cell">
+                        <button class="photo-btn" onclick="document.getElementById('photoInput_${c.id}').click()" title="Photo"><i class="fas fa-camera"></i></button>
+                        <input type="file" id="photoInput_${c.id}" style="display:none" accept="image/*" onchange="uploadPhoto(${c.id}, this)">
+                    </div>
+                </td>
+            </tr>`;
+        });
+        html += `</tbody></table>`;
+        container.innerHTML = html;
+    }
+
+    async function uploadPhoto(id, input) {
+        const file = input.files[0];
+        if (!file) return;
+        const formData = new FormData();
+        formData.append('photo', file);
+        try {
+            const reponse = await fetch(`/upload/${id}`, { method: 'POST', body: formData });
+            if (reponse.ok) {
+                afficherToast('📸 Photo ajoutée !', 'success');
+                chargerClients();
+            } else {
+                afficherToast('❌ Erreur upload', 'error');
+            }
+        } catch { afficherToast('❌ Erreur upload', 'error'); }
+        input.value = '';
+    }
+
+    function rechercherClients() {
+        const mot = document.getElementById('searchInput').value.toLowerCase().trim();
+        if (!mot) { afficherClients(); return; }
+        afficherClients(tousClients.filter(c => (c.nom && c.nom.toLowerCase().includes(mot)) || (c.email && c.email.toLowerCase().includes(mot))));
+    }
+
+    function reinitialiserRecherche() {
+        document.getElementById('searchInput').value = '';
+        afficherClients();
+    }
+
+    function exporterCSV() {
+        if (tousClients.length === 0) {
+            afficherToast('Aucun client à exporter', 'error');
+            return;
+        }
+        let csv = 'Nom,Email,Téléphone,Date d\'inscription\n';
+        tousClients.forEach(c => {
+            const nom = (c.nom || '').replace(/,/g, ' ');
+            const email = (c.email || '').replace(/,/g, ' ');
+            const tel = (c.telephone || '').replace(/,/g, ' ');
+            const date = c.date_inscription ? new Date(c.date_inscription).toLocaleDateString('fr-FR') : '';
+            csv += `${nom},${email},${tel},${date}\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `clients_${new Date().toISOString().slice(0,10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        afficherToast('📥 Export CSV réussi !', 'success');
+    }
+
+    function afficherToast(message, type = 'success') {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = 'toast ' + type;
+        toast.classList.add('show');
+        clearTimeout(toast._timeout);
+        toast._timeout = setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    chargerClients();
+</script>
+</body>
+</html>

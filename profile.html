@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Mon profil</title>
+    <style>
+        body { font-family: Arial; margin: 30px; background: #f4f6f8; }
+        .container { max-width: 500px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        label { display: block; margin: 10px 0 5px; font-weight: bold; }
+        input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px; }
+        button { margin-top: 15px; padding: 10px 20px; background: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>👤 Mon profil</h1>
+    <form id="profilForm">
+        <label>Nom complet</label>
+        <input id="nom" value="Société Alpha" required>
+        <label>Email</label>
+        <input id="email" value="contact@alpha.fr" required>
+        <label>Téléphone</label>
+        <input id="telephone" value="0123456789">
+        <button type="submit">Mettre à jour</button>
+    </form>
+    <div id="message" style="margin-top:10px;"></div>
+</div>
+<script>
+    document.getElementById('profilForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nom = document.getElementById('nom').value;
+        const email = document.getElementById('email').value;
+        const telephone = document.getElementById('telephone').value;
+        const reponse = await fetch('http://localhost:3000/clients/1', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nom, email, telephone })
+        });
+        if (reponse.ok) {
+            document.getElementById('message').innerHTML = '✅ Profil mis à jour !';
+        } else {
+            document.getElementById('message').innerHTML = '❌ Erreur lors de la mise à jour.';
+        }
+    });
+</script>
+</body>
+</html>

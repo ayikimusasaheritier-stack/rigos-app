@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - Rigos</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 400px;
+        }
+        h1 { color: #2c3e50; margin-bottom: 20px; text-align: center; }
+        label { display: block; margin: 10px 0 5px; font-weight: bold; color: #4a5568; }
+        input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: 0.3s;
+            margin-bottom: 15px;
+        }
+        input:focus { border-color: #667eea; outline: none; box-shadow: 0 0 0 3px rgba(102,126,234,0.2); }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button:hover { background: #5a67d8; transform: translateY(-2px); }
+        .message {
+            margin-top: 15px;
+            text-align: center;
+            padding: 10px;
+            border-radius: 6px;
+            display: none;
+        }
+        .message.error { display: block; background: #fed7d7; color: #9b2c2c; }
+        .message.success { display: block; background: #c6f6d5; color: #22543d; }
+        .lien { text-align: center; margin-top: 15px; font-size: 14px; }
+        .lien a { color: #667eea; text-decoration: none; }
+    </style>
+</head>
+<body>
+<div class="login-box">
+    <h1>🔐 Connexion</h1>
+    <form id="loginForm">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="admin@rigos.fr" required>
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" placeholder="••••••••" required>
+        <button type="submit">Se connecter</button>
+    </form>
+    <div id="message" class="message"></div>
+    <div class="lien">Pas encore de compte ? <a href="#">Contactez l'administrateur</a></div>
+</div>
+
+<script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        try {
+            const reponse = await fetch('/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await reponse.json();
+
+            if (reponse.ok) {
+                document.getElementById('message').textContent = '✅ Connexion réussie ! Redirection...';
+                document.getElementById('message').className = 'message success';
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 1500);
+            } else {
+                document.getElementById('message').textContent = '❌ ' + data.error;
+                document.getElementById('message').className = 'message error';
+            }
+        } catch (error) {
+            document.getElementById('message').textContent = '❌ Erreur de connexion.';
+            document.getElementById('message').className = 'message error';
+        }
+    });
+</script>
+</body>
+</html>
