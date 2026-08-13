@@ -8,13 +8,16 @@ const app = express();
 const port = process.env.PORT || 3000;
 
 // ============================================================
-// CONNEXION À LA BASE DE DONNÉES (Supabase) - AVEC IPv4 FORCÉ
+// CONNEXION À LA BASE DE DONNÉES (Supabase) - IPv4 FORCÉ
 // ============================================================
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: { rejectUnauthorized: false },
-    family: 4 // Force l'utilisation de l'IPv4
+    family: 4 // Force l'utilisation de l'IPv4 (indispensable sur Render)
 });
+
+// Petit log pour vérifier la chaîne utilisée (visible dans les logs Render)
+console.log('🔗 DATABASE_URL utilisée :', process.env.DATABASE_URL);
 
 // ============================================================
 // CONFIGURATION UPLOAD (photos)
@@ -64,7 +67,7 @@ app.get('/clients-view', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'clients.html'));
 });
 
-// --- Traitement du formulaire de connexion (avec logs) ---
+// --- Traitement du formulaire de connexion ---
 app.post('/login', async (req, res) => {
     console.log('🔵 Route /login appelée');
     const { email, password } = req.body;
