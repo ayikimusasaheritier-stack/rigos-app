@@ -8,11 +8,12 @@ const app = express();
 const port = process.env.PORT || 3000;
 
 // ============================================================
-// CONNEXION À LA BASE DE DONNÉES (Supabase)
+// CONNEXION À LA BASE DE DONNÉES (Supabase) - AVEC IPv4 FORCÉ
 // ============================================================
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false }
+    ssl: { rejectUnauthorized: false },
+    family: 4 // Force l'utilisation de l'IPv4
 });
 
 // ============================================================
