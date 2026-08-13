@@ -8,7 +8,7 @@ const app = express();
 const port = process.env.PORT || 3000;
 
 // ============================================================
-// 1. CONNEXION À POSTGRESQL (locale ou cloud via DATABASE_URL)
+// CONNEXION À LA BASE DE DONNÉES (Supabase ou locale)
 // ============================================================
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL || 'postgresql://postgres:HR14@localhost:5432/rigos_db',
@@ -16,7 +16,7 @@ const pool = new Pool({
 });
 
 // ============================================================
-// 2. CONFIGURATION DE MULTER (upload de photos)
+// CONFIGURATION UPLOAD (photos)
 // ============================================================
 const storage = multer.diskStorage({
     destination: './uploads/',
@@ -27,7 +27,7 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 // ============================================================
-// 3. MIDDLEWARE
+// MIDDLEWARE
 // ============================================================
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -35,20 +35,20 @@ app.use('/uploads', express.static('uploads'));
 app.use(express.static('public'));
 
 // ============================================================
-// 4. SESSIONS (avec secret depuis variable d'environnement)
+// SESSIONS
 // ============================================================
 app.use(session({
     secret: process.env.SESSION_SECRET || 'un_secret_tres_long_et_complexe_123456',
     resave: false,
     saveUninitialized: false,
-    cookie: { secure: false, maxAge: 24 * 60 * 60 * 1000 } // 24h
+    cookie: { secure: false, maxAge: 24 * 60 * 60 * 1000 }
 }));
 
 // ============================================================
-// 5. ROUTES
+// ROUTES
 // ============================================================
 
-// --- Page d'accueil (tableau de bord) ---
+// --- Page d'accueil ---
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
@@ -58,12 +58,12 @@ app.get('/login', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 
-// --- Page clients (interface) ---
+// --- Page Clients (interface) ---
 app.get('/clients-view', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'clients.html'));
 });
 
-// --- Traitement du login ---
+// --- Traitement du formulaire de connexion ---
 app.post('/login', async (req, res) => {
     const { email, password } = req.body;
     if (!email || !password) {
@@ -105,7 +105,11 @@ function isAuthenticated(req, res, next) {
     }
 }
 
-// --- API clients (JSON) ---
+// ============================================================
+// ROUTES PROTÉGÉES (API)
+// ============================================================
+
+// --- Récupérer tous les clients ---
 app.get('/clients', isAuthenticated, async (req, res) => {
     try {
         const result = await pool.query('SELECT * FROM clients ORDER BY id');
@@ -115,6 +119,7 @@ app.get('/clients', isAuthenticated, async (req, res) => {
     }
 });
 
+// --- Récupérer un client par ID ---
 app.get('/clients/:id', isAuthenticated, async (req, res) => {
     const id = parseInt(req.params.id);
     try {
@@ -126,6 +131,7 @@ app.get('/clients/:id', isAuthenticated, async (req, res) => {
     }
 });
 
+// --- Ajouter un client ---
 app.post('/clients', isAuthenticated, async (req, res) => {
     const { nom, email, telephone } = req.body;
     try {
@@ -139,6 +145,7 @@ app.post('/clients', isAuthenticated, async (req, res) => {
     }
 });
 
+// --- Modifier un client ---
 app.put('/clients/:id', isAuthenticated, async (req, res) => {
     const id = parseInt(req.params.id);
     const { nom, email, telephone } = req.body;
@@ -154,6 +161,7 @@ app.put('/clients/:id', isAuthenticated, async (req, res) => {
     }
 });
 
+// --- Supprimer un client ---
 app.delete('/clients/:id', isAuthenticated, async (req, res) => {
     const id = parseInt(req.params.id);
     try {
@@ -179,10 +187,10 @@ app.post('/upload/:id', isAuthenticated, upload.single('photo'), async (req, res
 });
 
 // ============================================================
-// 6. DÉMARRAGE DU SERVEUR
+// DÉMARRAGE DU SERVEUR
 // ============================================================
 app.listen(port, () => {
     console.log(`🚀 Serveur sur http://localhost:${port}`);
-    console.log(`📋 API clients : http://localhost:${port}/clients`);
-    console.log(`👥 Interface clients : http://localhost:${port}/clients-view`);
+    console.log(`📋 API Clients : http://localhost:${port}/clients`);
+    console.log(`👥 Clients view : http://localhost:${port}/clients-view`);
 });
