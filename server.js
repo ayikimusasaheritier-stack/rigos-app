@@ -8,11 +8,11 @@ const app = express();
 const port = process.env.PORT || 3000;
 
 // ============================================================
-// CONNEXION À LA BASE DE DONNÉES (Supabase ou locale)
+// CONNEXION À LA BASE DE DONNÉES (Supabase)
 // ============================================================
 const pool = new Pool({
-    connectionString: process.env.DATABASE_URL || 'postgresql://postgres:HR14@localhost:5432/rigos_db',
-    ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false }
 });
 
 // ============================================================
@@ -63,29 +63,45 @@ app.get('/clients-view', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'clients.html'));
 });
 
-// --- Traitement du formulaire de connexion ---
+// --- Traitement du formulaire de connexion (avec logs) ---
 app.post('/login', async (req, res) => {
+    console.log('🔵 Route /login appelée');
     const { email, password } = req.body;
+    console.log('📧 Email reçu :', email);
+    console.log('🔑 Mot de passe reçu :', password);
+
     if (!email || !password) {
+        console.log('❌ Email ou mot de passe manquant');
         return res.status(400).json({ error: 'Email et mot de passe requis' });
     }
+
     try {
+        console.log('🟢 Tentative de connexion à la base...');
         const result = await pool.query('SELECT * FROM utilisateurs WHERE email = $1', [email]);
+        console.log('📊 Résultat de la requête :', result.rows);
+
         const user = result.rows[0];
         if (!user) {
+            console.log('❌ Utilisateur non trouvé');
             return res.status(401).json({ error: 'Identifiants incorrects' });
         }
+
+        console.log('👤 Utilisateur trouvé :', user.email);
+        console.log('🔐 Mot de passe stocké :', user.password_hash);
+
         if (password !== user.password_hash) {
+            console.log('❌ Mot de passe incorrect');
             return res.status(401).json({ error: 'Identifiants incorrects' });
         }
 
         req.session.userId = user.id;
         req.session.userEmail = user.email;
         req.session.userNom = user.nom;
+        console.log('✅ Connexion réussie pour :', user.email);
 
         res.json({ message: 'Connexion réussie', redirect: '/' });
     } catch (error) {
-        console.error('❌ Erreur SQL :', error);
+        console.error('❌ ERREUR SQL :', error);
         res.status(500).json({ error: 'Erreur serveur' });
     }
 });
